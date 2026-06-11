@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>幸記工業｜MBTI 16型人格測驗</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:"Microsoft JhengHei","PingFang TC",sans-serif}
+body{background:linear-gradient(135deg,#667eea,#764ba2);min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
+.card{background:#fff;border-radius:16px;max-width:680px;width:100%;padding:36px;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+.brand{text-align:center;color:#999;font-size:13px;margin-bottom:4px;letter-spacing:2px}
+h1{color:#5a4fcf;font-size:25px;margin-bottom:8px;text-align:center}
+.sub{color:#888;text-align:center;margin-bottom:20px;font-size:14px}
+.progress{height:8px;background:#eee;border-radius:4px;margin-bottom:24px;overflow:hidden}
+.bar{height:100%;background:linear-gradient(90deg,#667eea,#764ba2);width:0;transition:width .3s}
+.qnum{color:#999;font-size:13px;margin-bottom:8px}
+.qtext{font-size:19px;color:#333;margin-bottom:20px;line-height:1.5}
+.opt{display:block;width:100%;padding:16px;margin-bottom:12px;border:2px solid #e0e0e0;border-radius:10px;background:#fafafa;font-size:16px;cursor:pointer;text-align:left;transition:.2s}
+.opt:hover{border-color:#667eea;background:#f0efff}
+button.main{display:block;margin:20px auto 0;padding:14px 40px;font-size:17px;border:none;border-radius:30px;background:linear-gradient(90deg,#667eea,#764ba2);color:#fff;cursor:pointer}
+button.main:hover{opacity:.9}
+.desc{background:#f6f5ff;border-radius:10px;padding:18px;line-height:1.8;color:#444;font-size:14.5px;margin-bottom:14px}
+.frow{display:flex;align-items:center;margin-bottom:12px}
+.frow label{width:110px;font-size:15px;color:#444}
+.frow input,.frow select{flex:1;padding:10px;border:2px solid #e0e0e0;border-radius:8px;font-size:15px}
+.frow input:focus,.frow select:focus{outline:none;border-color:#667eea}
+.warn{background:#fff3cd;color:#856404;padding:10px;border-radius:8px;font-size:13px;margin-bottom:14px;display:none}
+.thanks{line-height:2;font-size:16px;color:#444;padding:10px 4px}
+.spin{text-align:center;padding:40px 0;color:#777;font-size:16px}
+.hidden{display:none}
+</style>
+</head>
+<body>
+<div class="card">
+<div class="brand">幸記工業股份有限公司</div>
+<h1>MBTI 16型人格測驗</h1>
+<div class="sub">共28題，約5分鐘</div>
+<div class="warn" id="cfgwarn">⚠ 管理者注意：尚未設定 GAS_URL，結果將無法寄出。請依說明文件完成設定。</div>
+<div id="start">
+<div class="desc">您好，感謝您參與幸記工業股份有限公司的面試流程。本測驗旨在了解您的個人特質與工作風格，請依直覺作答，沒有對錯之分。<br><br>開始前請先填寫以下基本資料（皆為必填）：</div>
+<div class="frow"><label>姓名</label><input id="f_name" placeholder="請輸入姓名"></div>
+<div class="frow"><label>年齡</label><input id="f_age" type="number" min="15" max="99" placeholder="請輸入年齡"></div>
+<div class="frow"><label>性別</label><select id="f_gender"><option value="">請選擇</option><option>男</option><option>女</option><option>不便透露</option></select></div>
+<div class="frow"><label>電子郵件</label><input id="f_email" type="email" placeholder="example@mail.com"></div>
+<div class="frow"><label>聯絡電話</label><input id="f_phone" placeholder="09xx-xxx-xxx"></div>
+<div class="frow"><label>通訊地址</label><input id="f_address" placeholder="請輸入完整通訊地址"></div>
+<button class="main" onclick="startQuiz()">開始測驗</button>
+</div>
+<div id="quiz" class="hidden">
+<div class="progress"><div class="bar" id="bar"></div></div>
+<div class="qnum" id="qnum"></div>
+<div class="qtext" id="qtext"></div>
+<button class="opt" id="optA" onclick="answer(0)"></button>
+<button class="opt" id="optB" onclick="answer(1)"></button>
+</div>
+<div id="sending" class="hidden"><div class="spin">測驗完成，資料處理中，請勿關閉視窗⋯</div></div>
+<div id="thanks" class="hidden">
+<div class="thanks">感謝您撥冗前來參與幸記工業股份有限公司的面試，並配合完成本次人格特質測試。<br><br>
+本次測試主要是希望能更深入了解您的個人特質、工作風格及職務適配性，作為後續評估與交流的重要參考。<br><br>
+再次感謝您對幸記工業的重視與參與，期待後續有機會與您進一步交流。</div>
+</div>
+</div>
+<script>
+// ====== 管理者設定區 ======
+const CONFIG={
+GAS_URL:"",  // ← 貼上你的 Google Apps Script 網路應用程式網址
+TEST_NAME:"MBTI 16型人格測驗"
+};
+// =========================
+const Q=[
+["參加聚會後，你通常感覺：","充滿能量，意猶未盡","疲憊，需要獨處充電",0],
+["週末你更喜歡：","和朋友外出活動","在家安靜地做自己的事",0],
+["在團體討論中，你傾向：","邊說邊想，踴躍發言","先想清楚再開口",0],
+["認識新朋友時，你：","主動攀談，容易熱絡","等對方先開口，慢熱",0],
+["你的朋友圈比較像：","廣泛而多元的大圈子","少數深交的小圈子",0],
+["工作遇到問題時，你偏好：","找人討論激盪想法","自己先思考研究",0],
+["長時間獨處會讓你：","感到無聊或不安","感到放鬆和自在",0],
+["你更相信：","親身經驗與具體事實","直覺與靈感",1],
+["閱讀時你更喜歡：","實用的操作指南","抽象的理論或想像故事",1],
+["描述事情時，你習慣：","按照細節依序說明","先講整體概念與重點",1],
+["你對未來的態度：","專注當下，腳踏實地","常想像各種可能性",1],
+["學習新事物時，你偏好：","循序漸進、按部就班","先抓大方向再補細節",1],
+["你更欣賞的人是：","務實可靠的人","有遠見創意的人",1],
+["面對新方案，你先想到：","可行性與實際限制","潛力與創新之處",1],
+["做決定時，你優先考慮：","邏輯與公平","他人感受與和諧",2],
+["朋友向你訴苦時，你傾向：","分析問題、給建議","傾聽同理、給安慰",2],
+["你認為更重要的是：","誠實直接，就事論事","委婉體貼，顧及情面",2],
+["被批評時，你通常：","客觀評估對方說得對不對","先感到受傷，在意語氣",2],
+["團隊衝突時，你會：","依據事實判斷誰有理","優先修復關係與氣氛",2],
+["你欣賞的主管是：","果斷公正、能力強","體恤關懷、有人情味",2],
+["說服別人時，你靠：","數據與邏輯論證","情感共鳴與故事",2],
+["你的工作方式是：","先規劃，按計畫執行","隨機應變，彈性調整",3],
+["面對截止日期，你：","提早完成，避免趕工","壓線衝刺，效率更高",3],
+["你的桌面或房間通常：","整齊有序，物歸原位","看似凌亂，但自己找得到",3],
+["旅行時你偏好：","行程排好，照表操課","走到哪玩到哪",3],
+["事情懸而未決會讓你：","焦慮，想趕快定案","沒關係，保留彈性更好",3],
+["你更喜歡的生活：","規律穩定、可預期","自由多變、有驚喜",3],
+["開始新任務前，你會：","列清單、定步驟","直接動手，邊做邊調整",3]
+];
+const TYPES={
+ISTJ:["物流師","務實、有責任感、重視秩序與承諾。做事一絲不苟，是團隊中最可靠的基石。","適合職務：會計、審計、工程、行政管理、法務。"],
+ISFJ:["守衛者","溫暖細心、默默付出，記得每個人的需要。忠誠且注重傳統。","適合職務：護理、教育、人資、社工、客服管理。"],
+INFJ:["提倡者","理想主義且有洞察力，致力於幫助他人實現潛能，思想深刻。","適合職務：諮商、文字、教育、非營利組織。"],
+INTJ:["建築師","策略思考大師，獨立、有遠見，擅長把複雜系統化為可執行計畫。","適合職務：策略、研發、系統架構、分析。"],
+ISTP:["鑑賞家","冷靜的問題解決者，動手能力強，喜歡探索事物運作的原理。","適合職務：工程技術、維修、操作、資安。"],
+ISFP:["探險家","溫和、美感敏銳，活在當下，用行動而非言語表達關懷。","適合職務：設計、攝影、餐飲、藝術相關。"],
+INFP:["調停者","富同理心的理想主義者，重視內在價值，渴望讓世界更美好。","適合職務：文字、心理、翻譯、創作、公益。"],
+INTP:["邏輯學家","好奇心旺盛的思想家，熱愛理論與分析，追求知識的精確。","適合職務：研究、軟體、數據、學術。"],
+ESTP:["企業家","精力充沛、反應敏捷，享受冒險與即時行動，天生的談判者。","適合職務：業務、創業、緊急應變、行銷。"],
+ESFP:["表演者","熱情開朗的焦點人物，帶給周圍歡樂，擅長即興發揮。","適合職務：活動企劃、公關、導覽、幼教。"],
+ENFP:["競選者","熱情洋溢、創意無限，能點燃他人熱情，討厭一成不變。","適合職務：行銷創意、媒體、講師、企劃。"],
+ENTP:["辯論家","機智敏捷的點子王，喜歡挑戰常規、激盪思辨。","適合職務：創業、法務、廣告創意、產品經理。"],
+ESTJ:["總經理","果斷高效的組織者，重視制度與執行力，天生的管理者。","適合職務：營運管理、專案管理、軍警、金融。"],
+ESFJ:["執政官","熱心合群、善於照顧他人，是團隊的凝聚力來源。","適合職務：人資、護理、公關、業務服務、教育。"],
+ENFJ:["主人公","有魅力的天生領袖，善於激勵他人成長，重視團隊和諧。","適合職務：培訓、領導職、公益、人才發展。"],
+ENTJ:["指揮官","大膽果斷的統帥，目標導向，擅長規劃並帶領團隊達成願景。","適合職務：高階管理、顧問、創業、金融主管。"]};
+const PAIRS=[["E","I","外向","內向"],["S","N","實感","直覺"],["T","F","思考","情感"],["J","P","判斷","知覺"]];
+let idx=0,score=[[0,0],[0,0],[0,0],[0,0]],order=[],answers=[],candidate={};
+window.addEventListener('DOMContentLoaded',()=>{if(!CONFIG.GAS_URL)document.getElementById('cfgwarn').style.display='block'});
+function startQuiz(){
+const fields=[["name","姓名"],["age","年齡"],["gender","性別"],["email","電子郵件"],["phone","聯絡電話"],["address","通訊地址"]];
+candidate={};
+for(const [k,label] of fields){
+const v=document.getElementById('f_'+k).value.trim();
+if(!v){alert("請填寫「"+label+"」");return}
+candidate[k]=v;
+}
+if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(candidate.email)){alert("電子郵件格式不正確");return}
+order=Q.map((_,i)=>i).sort(()=>Math.random()-.5);
+document.getElementById('start').classList.add('hidden');
+document.getElementById('quiz').classList.remove('hidden');
+show();
+}
+function show(){
+const q=Q[order[idx]];
+document.getElementById('qnum').textContent=`第 ${idx+1} / ${Q.length} 題`;
+document.getElementById('qtext').textContent=q[0];
+document.getElementById('optA').textContent="A. "+q[1];
+document.getElementById('optB').textContent="B. "+q[2];
+document.getElementById('bar').style.width=(idx/Q.length*100)+"%";
+}
+function answer(a){
+const q=Q[order[idx]];
+score[q[3]][a]++;
+answers.push({q:q[0],a:q[1+a]});
+idx++;
+if(idx<Q.length)show();else finish();
+}
+function finish(){
+let type="",dimRows="";
+score.forEach((s,i)=>{
+const p=PAIRS[i],total=s[0]+s[1];
+type+=(s[0]>=s[1])?p[0]:p[1];
+const pct=Math.round(s[0]/total*100);
+dimRows+=`<tr><td>${p[2]} (${p[0]})</td><td>${pct}%</td><td>${p[3]} (${p[1]})</td><td>${100-pct}%</td></tr>`;
+});
+const t=TYPES[type];
+const resultHtml=`<h2>測驗結果：${type}「${t[0]}」</h2>
+<p>${t[1]}</p><p>${t[2]}</p>
+<h3>四維度傾向</h3>
+<table border="1" cellspacing="0" cellpadding="6" style="border-collapse:collapse">
+<tr style="background:#eee"><th>傾向</th><th>比例</th><th>傾向</th><th>比例</th></tr>${dimRows}</table>`;
+submitResult(resultHtml,`結果類型：${type}「${t[0]}」`);
+}
+function reportHtml(resultHtml){
+const c=candidate;
+return `<html><head><meta charset="utf-8"></head><body style="font-family:sans-serif;color:#222">
+<h1 style="border-bottom:2px solid #5a4fcf;padding-bottom:6px">幸記工業股份有限公司｜${CONFIG.TEST_NAME} 結果報告</h1>
+<p>測驗時間：${new Date().toLocaleString('zh-TW')}</p>
+<h2>應試者資料</h2>
+<table border="1" cellspacing="0" cellpadding="6" style="border-collapse:collapse">
+<tr><th style="background:#eee">姓名</th><td>${c.name}</td><th style="background:#eee">年齡</th><td>${c.age}</td><th style="background:#eee">性別</th><td>${c.gender}</td></tr>
+<tr><th style="background:#eee">電子郵件</th><td>${c.email}</td><th style="background:#eee">電話</th><td colspan="3">${c.phone}</td></tr>
+<tr><th style="background:#eee">通訊地址</th><td colspan="5">${c.address}</td></tr></table>
+${resultHtml}
+<h2>作答明細</h2>
+<table border="1" cellspacing="0" cellpadding="5" style="border-collapse:collapse;font-size:13px">
+<tr style="background:#eee"><th>#</th><th>題目</th><th>作答</th></tr>
+${answers.map((x,i)=>`<tr><td>${i+1}</td><td>${x.q}</td><td>${x.a}</td></tr>`).join("")}
+</table></body></html>`;
+}
+async function submitResult(resultHtml,summaryText){
+document.getElementById('quiz').classList.add('hidden');
+document.getElementById('sending').classList.remove('hidden');
+const payload=JSON.stringify({test:CONFIG.TEST_NAME,candidate,summaryText,reportHtml:reportHtml(resultHtml),time:new Date().toLocaleString('zh-TW')});
+if(CONFIG.GAS_URL){
+try{await fetch(CONFIG.GAS_URL,{method:'POST',body:payload});}
+catch(e){try{await fetch(CONFIG.GAS_URL,{method:'POST',mode:'no-cors',body:payload});}catch(e2){console.error(e2)}}
+}
+document.getElementById('sending').classList.add('hidden');
+document.getElementById('thanks').classList.remove('hidden');
+}
+</script>
+</body>
+</html>

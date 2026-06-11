@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>幸記工業｜PDP 天賦特質診斷</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:"Microsoft JhengHei","PingFang TC",sans-serif}
+body{background:linear-gradient(135deg,#f7971e,#ffd200);min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
+.card{background:#fff;border-radius:16px;max-width:680px;width:100%;padding:36px;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+.brand{text-align:center;color:#999;font-size:13px;margin-bottom:4px;letter-spacing:2px}
+h1{color:#d35400;font-size:25px;margin-bottom:8px;text-align:center}
+.sub{color:#888;text-align:center;margin-bottom:20px;font-size:14px}
+.progress{height:8px;background:#eee;border-radius:4px;margin-bottom:24px;overflow:hidden}
+.bar{height:100%;background:linear-gradient(90deg,#f7971e,#ffd200);width:0;transition:width .3s}
+.qnum{color:#999;font-size:13px;margin-bottom:8px}
+.qtext{font-size:18px;color:#333;margin-bottom:20px;line-height:1.5}
+.opt{display:block;width:100%;padding:15px;margin-bottom:10px;border:2px solid #e0e0e0;border-radius:10px;background:#fafafa;font-size:15px;cursor:pointer;text-align:left;transition:.2s}
+.opt:hover{border-color:#f7971e;background:#fff8e8}
+button.main{display:block;margin:20px auto 0;padding:14px 40px;font-size:17px;border:none;border-radius:30px;background:linear-gradient(90deg,#d35400,#f7971e);color:#fff;cursor:pointer}
+.desc{background:#fff9ec;border-radius:10px;padding:18px;line-height:1.8;color:#444;font-size:14.5px;margin-bottom:14px}
+.frow{display:flex;align-items:center;margin-bottom:12px}
+.frow label{width:110px;font-size:15px;color:#444}
+.frow input,.frow select{flex:1;padding:10px;border:2px solid #e0e0e0;border-radius:8px;font-size:15px}
+.frow input:focus,.frow select:focus{outline:none;border-color:#f7971e}
+.warn{background:#fff3cd;color:#856404;padding:10px;border-radius:8px;font-size:13px;margin-bottom:14px;display:none}
+.thanks{line-height:2;font-size:16px;color:#444;padding:10px 4px}
+.spin{text-align:center;padding:40px 0;color:#777;font-size:16px}
+.hidden{display:none}
+</style>
+</head>
+<body>
+<div class="card">
+<div class="brand">幸記工業股份有限公司</div>
+<h1>PDP 天賦特質診斷</h1>
+<div class="sub">共20題，約4分鐘</div>
+<div class="warn" id="cfgwarn">⚠ 管理者注意：尚未設定 GAS_URL，結果將無法寄出。請依說明文件完成設定。</div>
+<div id="start">
+<div class="desc">您好，感謝您參與幸記工業股份有限公司的面試流程。本測驗旨在了解您的天賦特質與團隊角色，請選擇每題中「最像你」的描述，沒有對錯之分。<br><br>開始前請先填寫以下基本資料（皆為必填）：</div>
+<div class="frow"><label>姓名</label><input id="f_name" placeholder="請輸入姓名"></div>
+<div class="frow"><label>年齡</label><input id="f_age" type="number" min="15" max="99" placeholder="請輸入年齡"></div>
+<div class="frow"><label>性別</label><select id="f_gender"><option value="">請選擇</option><option>男</option><option>女</option><option>不便透露</option></select></div>
+<div class="frow"><label>電子郵件</label><input id="f_email" type="email" placeholder="example@mail.com"></div>
+<div class="frow"><label>聯絡電話</label><input id="f_phone" placeholder="09xx-xxx-xxx"></div>
+<div class="frow"><label>通訊地址</label><input id="f_address" placeholder="請輸入完整通訊地址"></div>
+<button class="main" onclick="startQuiz()">開始測驗</button>
+</div>
+<div id="quiz" class="hidden">
+<div class="progress"><div class="bar" id="bar"></div></div>
+<div class="qnum" id="qnum"></div>
+<div class="qtext" id="qtext"></div>
+<div id="opts"></div>
+</div>
+<div id="sending" class="hidden"><div class="spin">測驗完成，資料處理中，請勿關閉視窗⋯</div></div>
+<div id="thanks" class="hidden">
+<div class="thanks">感謝您撥冗前來參與幸記工業股份有限公司的面試，並配合完成本次人格特質測試。<br><br>
+本次測試主要是希望能更深入了解您的個人特質、工作風格及職務適配性，作為後續評估與交流的重要參考。<br><br>
+再次感謝您對幸記工業的重視與參與，期待後續有機會與您進一步交流。</div>
+</div>
+</div>
+<script>
+// ====== 管理者設定區 ======
+const CONFIG={
+GAS_URL:"",  // ← 貼上你的 Google Apps Script 網路應用程式網址
+TEST_NAME:"PDP 天賦特質診斷"
+};
+// =========================
+const Q=[
+["接到一項大任務時，我會：",["立刻拍板分工，發號施令","先把大家找來開個興奮的啟動會","按部就班，穩穩地開始做","先研究規格與流程再動手"]],
+["我最享受的時刻是：",["達成目標、贏得勝利","成為全場焦點","和親近的人安穩相處","解開一個複雜的問題"]],
+["同事眼中的我：",["有魄力、講效率","有趣、點子多","好脾氣、靠得住","仔細、有條理"]],
+["面對改變，我的反應：",["只要對結果有利就改","新鮮！我喜歡","希望保持原狀","先看數據與配套再說"]],
+["開會時我常常：",["主導議程，催促結論","講故事帶氣氛","安靜聆聽，點頭支持","追問細節與根據"]],
+["我的決策風格：",["快狠準，自己扛責任","跟著感覺與人氣走","參考大家的意見","充分蒐集資料後才決定"]],
+["壓力大時，我會：",["更強勢地推進","找朋友吐苦水","悶在心裡慢慢消化","重新檢查每個環節"]],
+["我說話的方式：",["簡短直接、結論先行","眉飛色舞、感染力強","輕聲細語、客客氣氣","精準謹慎、引用事實"]],
+["團隊吵架時，我會：",["直接裁決，停止內耗","打圓場講笑話","當和事佬安撫雙方","用事實釐清誰對誰錯"]],
+["我理想的辦公室：",["能看見績效排行榜","開放熱鬧、可以聊天","溫馨安靜、像家一樣","獨立空間、不被打擾"]],
+["別人最常稱讚我：",["執行力與膽識","活力與創意","耐心與忠誠","專業與精確"]],
+["我討厭的人是：",["優柔寡斷的人","無聊嚴肅的人","咄咄逼人的人","隨便敷衍的人"]],
+["假日我喜歡：",["運動競賽或衝事業","參加聚會認識新朋友","在家耍廢陪家人","看書研究有興趣的主題"]],
+["排隊很久時，我會：",["想辦法插隊或放棄","跟旁邊的人聊起來","乖乖等，反正不急","計算還要等多久划不划算"]],
+["我對規則的態度：",["規則是給別人遵守的","規則可以靈活運用","規則讓人有安全感","規則就該徹底執行"]],
+["完成工作後，我最想要：",["更大的舞台與權限","掌聲與讚美","團隊的感謝與歸屬感","作品零缺點的成就感"]],
+["學新技能時，我：",["挑最快見效的學","找一群人一起學比較好玩","跟著熟悉的老師慢慢學","買書看文件系統性地學"]],
+["我的時間觀念：",["時間就是金錢，分秒必爭","常常遲到，但大家會原諒我","配合別人的時間","準時是基本的尊重"]],
+["如果創業，我會當：",["衝鋒陷陣的 CEO","對外募資宣傳的代言人","照顧團隊的營運長","把關品質的技術長"]],
+["朋友找我幫忙時，我：",["直接給最有效的解法","先給一個大大的擁抱","無條件陪伴支持","幫他分析利弊得失"]]
+];
+const INFO={
+T:["老虎型｜權威領導者","目標明確、行動力強，敢於承擔風險與責任，是天生的指揮官。團隊角色：決策者、開創者。"],
+P:["孔雀型｜熱情社交家","魅力四射、口才出眾，善於激勵與表達。團隊角色：宣傳者、激勵者。"],
+K:["無尾熊型｜溫暖支持者","溫和忠誠、配合度高，擅長傾聽，重視承諾。團隊角色：協調者、執行者。"],
+O:["貓頭鷹型｜精確分析家","邏輯縝密、標準嚴格，追求正確與品質。團隊角色：分析者、品管者。"],
+C:["變色龍型｜靈活整合者","四種特質分數相當平均，適應力極強，能依情境切換角色。團隊角色：整合者、潤滑劑。"]};
+const NAMES={T:"老虎",P:"孔雀",K:"無尾熊",O:"貓頭鷹"};
+let idx=0,score={T:0,P:0,K:0,O:0},answers=[],candidate={};
+const KEYS=["T","P","K","O"];
+window.addEventListener('DOMContentLoaded',()=>{if(!CONFIG.GAS_URL)document.getElementById('cfgwarn').style.display='block'});
+function startQuiz(){
+const fields=[["name","姓名"],["age","年齡"],["gender","性別"],["email","電子郵件"],["phone","聯絡電話"],["address","通訊地址"]];
+candidate={};
+for(const [k,label] of fields){
+const v=document.getElementById('f_'+k).value.trim();
+if(!v){alert("請填寫「"+label+"」");return}
+candidate[k]=v;
+}
+if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(candidate.email)){alert("電子郵件格式不正確");return}
+document.getElementById('start').classList.add('hidden');
+document.getElementById('quiz').classList.remove('hidden');
+show();
+}
+function show(){
+const q=Q[idx];
+document.getElementById('qnum').textContent=`第 ${idx+1} / ${Q.length} 題`;
+document.getElementById('qtext').textContent=q[0];
+const perm=[0,1,2,3].sort(()=>Math.random()-.5);
+document.getElementById('opts').innerHTML=perm.map((p,i)=>
+`<button class="opt" onclick="answer(${p})">${"ABCD"[i]}. ${q[1][p]}</button>`).join("");
+document.getElementById('bar').style.width=(idx/Q.length*100)+"%";
+}
+function answer(a){
+score[KEYS[a]]++;
+answers.push({q:Q[idx][0],a:Q[idx][1][a]+"（"+NAMES[KEYS[a]]+"）"});
+idx++;
+if(idx<Q.length)show();else finish();
+}
+function finish(){
+const vals=KEYS.map(k=>score[k]);
+const max=Math.max(...vals),min=Math.min(...vals);
+const main=(max-min<=2)?"C":KEYS[vals.indexOf(max)];
+const info=INFO[main];
+const rows=KEYS.map(k=>`<tr><td>${NAMES[k]}</td><td>${score[k]}</td><td>${Math.round(score[k]/Q.length*100)}%</td></tr>`).join("");
+const resultHtml=`<h2>測驗結果：${info[0]}</h2>
+<p>${info[1]}</p>
+<h3>各型分數</h3>
+<table border="1" cellspacing="0" cellpadding="6" style="border-collapse:collapse">
+<tr style="background:#eee"><th>類型</th><th>題數</th><th>比例</th></tr>${rows}</table>
+<p style="font-size:13px">註：四型分數差距 ≤ 2 時判定為變色龍型。</p>`;
+submitResult(resultHtml,`結果：${info[0]}`);
+}
+function reportHtml(resultHtml){
+const c=candidate;
+return `<html><head><meta charset="utf-8"></head><body style="font-family:sans-serif;color:#222">
+<h1 style="border-bottom:2px solid #d35400;padding-bottom:6px">幸記工業股份有限公司｜${CONFIG.TEST_NAME} 結果報告</h1>
+<p>測驗時間：${new Date().toLocaleString('zh-TW')}</p>
+<h2>應試者資料</h2>
+<table border="1" cellspacing="0" cellpadding="6" style="border-collapse:collapse">
+<tr><th style="background:#eee">姓名</th><td>${c.name}</td><th style="background:#eee">年齡</th><td>${c.age}</td><th style="background:#eee">性別</th><td>${c.gender}</td></tr>
+<tr><th style="background:#eee">電子郵件</th><td>${c.email}</td><th style="background:#eee">電話</th><td colspan="3">${c.phone}</td></tr>
+<tr><th style="background:#eee">通訊地址</th><td colspan="5">${c.address}</td></tr></table>
+${resultHtml}
+<h2>作答明細</h2>
+<table border="1" cellspacing="0" cellpadding="5" style="border-collapse:collapse;font-size:13px">
+<tr style="background:#eee"><th>#</th><th>題目</th><th>作答</th></tr>
+${answers.map((x,i)=>`<tr><td>${i+1}</td><td>${x.q}</td><td>${x.a}</td></tr>`).join("")}
+</table></body></html>`;
+}
+async function submitResult(resultHtml,summaryText){
+document.getElementById('quiz').classList.add('hidden');
+document.getElementById('sending').classList.remove('hidden');
+const payload=JSON.stringify({test:CONFIG.TEST_NAME,candidate,summaryText,reportHtml:reportHtml(resultHtml),time:new Date().toLocaleString('zh-TW')});
+if(CONFIG.GAS_URL){
+try{await fetch(CONFIG.GAS_URL,{method:'POST',body:payload});}
+catch(e){try{await fetch(CONFIG.GAS_URL,{method:'POST',mode:'no-cors',body:payload});}catch(e2){console.error(e2)}}
+}
+document.getElementById('sending').classList.add('hidden');
+document.getElementById('thanks').classList.remove('hidden');
+}
+</script>
+</body>
+</html>
